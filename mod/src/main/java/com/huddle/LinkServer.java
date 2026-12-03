@@ -106,6 +106,9 @@ public final class LinkServer {
             case "hello":
                 checkPluginVersion(msg);
                 break;
+            case "avatar":
+                putAvatar(msg);
+                break;
             default:
                 break; // anything newer than us
         }
@@ -175,6 +178,19 @@ public final class LinkServer {
         }
     }
 
+    private static final int MAX_AVATAR_BYTES = 256 * 1024;
+
+    private static void putAvatar(JsonObject msg) {
+        String url = str(msg, "url");
+        String b64 = str(msg, "image");
+        if (url.isEmpty() || b64.isEmpty() || b64.length() > MAX_AVATAR_BYTES * 4 / 3 + 4) return;
+        try {
+            LinkState.putAvatar(url, java.util.Base64.getDecoder().decode(b64));
+        } catch (IllegalArgumentException ignored) {
+            // not base64
+        }
+    }
+
     private static LinkState.Voice parseVoice(JsonObject msg) {
         JsonElement channel = msg.get("channel");
         if (channel == null || channel.isJsonNull()) return null;
@@ -186,6 +202,7 @@ public final class LinkServer {
                 JsonObject u = element.getAsJsonObject();
                 members.add(new LinkState.Member(
                         str(u, "name"),
+                        str(u, "avatar"),
                         bool(u, "self"),
                         bool(u, "muted"),
                         bool(u, "deafened"),

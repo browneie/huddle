@@ -37,9 +37,11 @@ Your Discord notifications and voice call, inside Minecraft 1.8.9 (Ornithe / One
   notifications, the same pop-ups OneConfig and Poly+ use, with an optional ding. The plugin decides
   which Discord statuses send them: by default Online, Idle and Invisible, but not Do Not Disturb. Muted
   channels, muted servers and blocked users are skipped.
-- **A voice overlay** that lists everyone in your voice channel by server nickname or display name. Mic
-  and headphone icons show who's muted or deafened, in red when the server did it. A green light shows
-  who's talking, and a **LIVE** tag shows who's streaming. It's a OneConfig HUD called **Huddle Voice**:
+- **A voice overlay** styled after Discord's own: each person's round profile picture and their server
+  nickname or display name in a dark pill. Mic and headphone icons show who's muted or deafened, in red
+  when the server did it. A green ring shows who's talking, and a **LIVE** tag shows who's streaming.
+  Profile pictures come from Discord's CDN, fetched by the plugin. Avatars and the channel name can be
+  turned on or off in OneConfig → Huddle → Voice Overlay. It's a OneConfig HUD called **Huddle Voice**:
   move it, scale it, and turn its background and text shadow on or off in the HUD editor's Style panel.
 - **A soundboard wheel.** Hold **J** to open a wheel of your
   soundboard sounds: favorites first, then this server's, Discord's defaults, and your other servers'
@@ -64,14 +66,15 @@ them in either order.
 | Needs | Version | Where it comes from |
 | --- | --- | --- |
 | Fabric Loader | 0.19.5 or newer | OneClient, or any Ornithe 1.8.9 instance |
-| OneConfig | 1.9.0 or newer | OneClient (as `OneConfig-1.8.9-ornithe`) |
-| PolyCompose | 3.0.0 or newer | OneClient (as `polycompose-1.8.9-ornithe`), from Polyfrost |
+| OneConfig | 1.10.0 or newer | OneClient (as `OneConfig-1.8.9-ornithe`) |
+| PolyCompose | 3.1.0 or newer | OneClient (as `polycompose-1.8.9-ornithe`), from Polyfrost |
 | fabric-language-kotlin | 1.14.1 or newer | OneClient, or [Modrinth](https://modrinth.com/mod/fabric-language-kotlin) |
 | Java | 25 | OneClient's 1.8.9 profile |
 
 An up-to-date OneClient 1.8.9 profile already has all of these. Huddle 1.2.0 needed OneConfig 1.8 and the
 older Compose bundle (`compose-multiplatform`) instead; OneConfig 1.9 replaced that bundle with PolyCompose,
-so use Huddle 1.2.1 or newer with it. Huddle 1.0.0 and 1.1.0 only needed OneConfig 1.6.0 and Fabric Loader.
+so use Huddle 1.2.1 or newer with it (1.3.0 and newer need OneConfig 1.10 and PolyCompose 3.1). Huddle 1.0.0
+and 1.1.0 only needed OneConfig 1.6.0 and Fabric Loader.
 
 **Plugin:** Equicord built from source, on the Discord desktop app (or Equibop).
 
@@ -124,7 +127,7 @@ The jar is written to `mod/build/libs/`.
 The mod only checks at startup, and an update loads on the launch after you install it.
 
 The updater swaps the jar but doesn't install other mods. Before updating across a version that needs
-something new (1.2.1 needs OneConfig 1.9 and PolyCompose), check
+something new (1.3.0 needs OneConfig 1.10 and PolyCompose 3.1), check
 [Requirements](#requirements); otherwise Fabric stops at launch with a "missing dependency" screen. Taking
 the Huddle jar back out of your mods folder gets you past it.
 
@@ -143,9 +146,10 @@ Newline-delimited JSON over TCP. From Discord to the game:
 {"type":"hello","version":1}
 {"type":"notification","title":"Alex","subtitle":"#general · My Server","body":"hey @you"}
 {"type":"voice","channel":"General","guild":"My Server","users":[
-  {"id":"1","name":"Alex","self":false,"muted":true,"deafened":false,
-   "serverMuted":false,"serverDeafened":false,"speaking":false,"streaming":false}]}
+  {"id":"1","name":"Alex","avatar":"https://cdn.discordapp.com/avatars/1/abc.png?size=64","self":false,
+   "muted":true,"deafened":false,"serverMuted":false,"serverDeafened":false,"speaking":false,"streaming":false}]}
 {"type":"voice","channel":null,"users":[]}
+{"type":"avatar","url":"https://cdn.discordapp.com/avatars/1/abc.png?size=64","image":"<base64 PNG>"}
 {"type":"soundboard","available":true,"reason":null,"sounds":[
   {"id":"123","guild":null,"name":"quack","group":"Default","favorite":false,"image":"<base64 PNG>"}]}
 {"type":"sound_result","id":"123","ok":false,"error":"Slow down: the soundboard is on cooldown."}

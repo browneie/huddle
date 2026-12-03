@@ -32,6 +32,9 @@ const GAME_COMMANDS = new Set(["soundboard_request", "play_sound"]);
 /** Emoji pictures, fetched once each: url -> base64 PNG (or null when it couldn't be fetched). */
 const images = new Map<string, Promise<string | null>>();
 const IMAGE_HOSTS = new Set(["cdn.discordapp.com", "cdn.jsdelivr.net"]);
+/** Avatar pictures already sent on the current connection, so each goes over the socket once. */
+let sentAvatars = new Set<string>();
+const MAX_AVATAR_URLS = 256;
 
 function write(line: string) {
     if (connected && socket) socket.write(line + "\n");
@@ -76,7 +79,11 @@ function connect() {
     s.on("connect", () => {
         connected = true;
         write(JSON.stringify({ type: "hello", version: PROTOCOL_VERSION, plugin: pluginVersion }));
-        if (lastVoice) write(lastVoice);
+        sentAvatars = new Set();
+        if (lastVoice) {
+            write(lastVoice);
+            sendAvatars(lastVoice);
+        }
     });
     s.on("data", chunk => {
         buffer += chunk.toString("utf8");
@@ -128,6 +135,31 @@ export function send(_: IpcMainInvokeEvent, json: string) {
 export function sendVoice(_: IpcMainInvokeEvent, json: string) {
     lastVoice = json;
     write(json);
+    sendAvatars(json);
+}
+
+/** Sends the game each call member's avatar it hasn't had yet on this connection. */
+function sendAvatars(voiceJson: string) {
+    let urls: string[];
+    try {
+        urls = (JSON.parse(voiceJson).users ?? []).map((u: any) => u?.avatar).filter((u: any) => typeof u === "string");
+    } catch {
+        return;
+    }
+    const s = socket;
+    for (const url of urls) {
+        if (sentAvatars.has(url) || sentAvatars.size >= MAX_AVATAR_URLS) continue;
+        sentAvatars.add(url);
+        loadImage(url).then(image => {
+            if (socket !== s) return; // reconnected meanwhile; that connection sends its own
+            if (image == null) {
+                sentAvatars.delete(url); // try again on the next update
+                images.delete(url);
+                return;
+            }
+            write(JSON.stringify({ type: "avatar", url, image }));
+        });
+    }
 }
 
 export function isConnected(_: IpcMainInvokeEvent) {
@@ -160,6 +192,11 @@ export function nextCommand(_: IpcMainInvokeEvent): Promise<any> {
 
 /** A small emoji picture as base64 PNG, from Discord's CDN or Twemoji only. */
 export function fetchImage(_: IpcMainInvokeEvent, url: string): Promise<string | null> {
+    return loadImage(url);
+}
+
+/** A small picture (emoji or avatar) as base64, from Discord's CDN or Twemoji only; cached. */
+function loadImage(url: string): Promise<string | null> {
     let host: string;
     try {
         host = new URL(url).hostname;

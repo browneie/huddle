@@ -20,8 +20,8 @@
     "depends": {
         "minecraft": "1.8.9",
         "fabricloader": ">=0.19.5",
-        "oneconfigv1": ">=1.9.0",
+        "oneconfigv1": ">=1.10.0",
         "fabric-language-kotlin": ">=1.14.1",
-        "polycompose": ">=3.0.0"
+        "polycompose": ">=3.1.0"
     }
 }

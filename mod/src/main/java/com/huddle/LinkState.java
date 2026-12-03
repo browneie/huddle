@@ -19,11 +19,14 @@ public final class LinkState {
 
     public static final class Member {
         public final String name;
+        /** Their avatar's CDN URL; the picture itself arrives separately (see {@link #avatar}). */
+        public final String avatar;
         public final boolean self, muted, deafened, serverMuted, serverDeafened, speaking, streaming;
 
-        public Member(String name, boolean self, boolean muted, boolean deafened, boolean serverMuted,
+        public Member(String name, String avatar, boolean self, boolean muted, boolean deafened, boolean serverMuted,
                       boolean serverDeafened, boolean speaking, boolean streaming) {
             this.name = name;
+            this.avatar = avatar;
             this.self = self;
             this.muted = muted;
             this.deafened = deafened;
@@ -32,6 +35,27 @@ public final class LinkState {
             this.speaking = speaking;
             this.streaming = streaming;
         }
+    }
+
+    // Avatar pictures by URL. Each one is sent once per connection, so they're kept across voice updates.
+    private static final java.util.Map<String, byte[]> AVATARS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int MAX_AVATARS = 256;
+    private static volatile int avatarVersion;
+
+    public static void putAvatar(String url, byte[] png) {
+        if (AVATARS.size() >= MAX_AVATARS && !AVATARS.containsKey(url)) AVATARS.clear();
+        AVATARS.put(url, png);
+        avatarVersion++;
+    }
+
+    /** The picture for an avatar URL, or null if it hasn't arrived. */
+    public static byte[] avatar(String url) {
+        return url == null || url.isEmpty() ? null : AVATARS.get(url);
+    }
+
+    /** Goes up whenever a new avatar arrives, so the HUD knows to redraw. */
+    public static int avatarVersion() {
+        return avatarVersion;
     }
 
     public static final class Voice {

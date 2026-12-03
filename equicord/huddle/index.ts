@@ -23,7 +23,7 @@ import { listSounds, playSound } from "./soundboard";
 const Native = VencordNative.pluginHelpers.Huddle as PluginNative<typeof import("./native")>;
 
 /** Keep in step with the mod's version; they warn each other when they don't match. */
-const PLUGIN_VERSION = "1.2.1";
+const PLUGIN_VERSION = "1.3.0";
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
 const VoiceStateStore = findStoreLazy("VoiceStateStore");
@@ -292,6 +292,22 @@ function onMessage(message: any, optimistic: boolean) {
 let voiceTimer: ReturnType<typeof setTimeout> | null = null;
 let lastVoiceJson = "";
 
+/** A small PNG of someone's avatar on Discord's CDN: their server avatar if they set one, else their own. */
+function avatarUrl(userId: string, guildId: string | null): string {
+    const cdn = "https://cdn.discordapp.com";
+    const member: any = guildId ? GuildMemberStore.getMember(guildId, userId) : null;
+    if (member?.avatar) return `${cdn}/guilds/${guildId}/users/${userId}/avatars/${member.avatar}.png?size=64`;
+    const user: any = UserStore.getUser(userId);
+    if (user?.avatar) return `${cdn}/avatars/${userId}/${user.avatar}.png?size=64`;
+    let index = 0;
+    try {
+        index = !user?.discriminator || user.discriminator === "0"
+            ? Number((BigInt(userId) >> 22n) % 6n)
+            : Number(user.discriminator) % 5;
+    } catch { /* keep 0 */ }
+    return `${cdn}/embed/avatars/${index}.png`;
+}
+
 function buildVoice(): object {
     const channelId = SelectedChannelStore.getVoiceChannelId();
     if (!settings.store.voiceOverlay || !channelId) return { type: "voice", channel: null, users: [] };
@@ -308,6 +324,7 @@ function buildVoice(): object {
         return {
             id: s.userId,
             name: displayName(s.userId, guildId),
+            avatar: avatarUrl(s.userId, guildId),
             self,
             muted: selfMute,
             deafened: selfDeaf,

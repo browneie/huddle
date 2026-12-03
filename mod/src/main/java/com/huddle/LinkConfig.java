@@ -34,6 +34,14 @@ public class LinkConfig extends Config {
             subcategory = "Voice Overlay")
     public static boolean voiceOverlay = true;
 
+    @Switch(title = "Show Avatars", description = "Show everyone's Discord profile picture next to their name.",
+            subcategory = "Voice Overlay")
+    public static boolean voiceAvatars = true;
+
+    @Switch(title = "Show Channel Name", description = "Show the voice channel and server name above the list.",
+            subcategory = "Voice Overlay")
+    public static boolean voiceChannelName = false;
+
     /** OneConfig's key code for J (its codes follow USB HID, not LWJGL). */
     private static final int KEY_J = 13;
 
@@ -66,9 +74,12 @@ public class LinkConfig extends Config {
     private LinkConfig() {
         super("huddle.json", "Huddle", Category.QOL);
         for (String option : new String[]{"notifications", "sound", "notificationSeconds", "voiceOverlay",
+                "voiceAvatars", "voiceChannelName",
                 "wheelBackgroundDim", "wheelOpacity"}) {
             addDependency(option, "enabled");
         }
+        addDependency("voiceAvatars", "voiceOverlay");
+        addDependency("voiceChannelName", "voiceOverlay");
         addDependency("autoInstallUpdates", "checkForUpdates");
         addDependency("sound", "notifications");
         addDependency("notificationSeconds", "notifications");
